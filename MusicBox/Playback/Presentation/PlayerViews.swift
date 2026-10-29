@@ -942,7 +942,7 @@ private final class PlaybackProgressControl: NSControl {
     }
 
     private func updateColors() {
-        trackLayer.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.72).cgColor
+        trackLayer.backgroundColor = NSColor.separatorColor.cgColor
         fillLayer.backgroundColor = NSColor.secondaryLabelColor.cgColor
         thumbLayer.backgroundColor = NSColor.secondaryLabelColor.cgColor
     }
