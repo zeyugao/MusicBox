@@ -5,8 +5,10 @@
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://musicbox.elsanna.me/appcast.xml</string>
+	<string>https://github.com/zeyugao/MusicBox/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>yNqYfQRP0gzdAMYGvX2dBMDYvW7f3A2PoTJmErRPHvM=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 </dict>
 </plist>

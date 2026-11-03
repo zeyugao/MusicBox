@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    runs-on: macos-26
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Validate release version
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Use a stable version tag such as v1.1.0.' >&2
+            exit 1
+          fi
+          # Publishing an older tag must not move the automatic update feed backwards.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --slurp > "$RUNNER_TEMP/releases.json"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          version = tuple(map(int, os.environ['RELEASE_TAG'][1:].split('.')))
+          pages = json.loads(pathlib.Path(os.environ['RUNNER_TEMP'], 'releases.json').read_text())
+          for release in (release for page in pages for release in page):
+              tag = release['tag_name']
+              if release['draft'] or release['prerelease'] or not re.fullmatch(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', tag):
+                  continue
+              if version <= tuple(map(int, tag[1:].split('.'))):
+                  raise SystemExit(f'Tag must be newer than published stable release {tag}.')
+          PY
+      - name: Test
+        run: >-
+          xcodebuild -project MusicBox.xcodeproj -scheme MusicBox
+          -configuration Debug -destination 'platform=macOS'
+          -derivedDataPath build/release/DerivedData
+          CODE_SIGNING_ALLOWED=NO test
+      - name: Build, sign, notarize and generate appcast
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: bash .github/scripts/release.sh
+      - name: Preserve release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicBox-${{ github.ref_name }}
+          path: build/release/publish/*
+          if-no-files-found: error
+      - name: Create draft with all assets
+        run: |
+          gh release create "$RELEASE_TAG" build/release/publish/* \
+            --verify-tag --draft --title "MusicBox ${RELEASE_TAG#v}" --generate-notes
+      - name: Publish release and update feed
+        run: gh release edit "$RELEASE_TAG" --draft=false --latest
