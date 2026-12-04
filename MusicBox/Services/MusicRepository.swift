@@ -36,6 +36,7 @@ protocol CatalogRepository: AnyObject {
     func searchSongs(_ query: String, limit: Int, offset: Int) async -> [CloudMusicApi.SearchResult.Song]?
     func playlistDetail(id: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])?
     func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]?
+    func createPlaylist(name: String, isPrivate: Bool) async throws -> PlaylistDestination
     func updatePlaylistTracks(
         _ operation: CloudMusicApi.PlaylistTracksOp,
         playlistID: UInt64,
@@ -154,6 +155,11 @@ final class NeteaseMusicRepository: MusicRepository {
 
     func setLiked(songID: UInt64, liked: Bool) async throws {
         try await api().like(id: songID, like: liked)
+    }
+
+    func createPlaylist(name: String, isPrivate: Bool) async throws -> PlaylistDestination {
+        let playlist = try await api().playlist_create(name: name, isPrivate: isPrivate)
+        return PlaylistDestination(id: playlist.id, name: playlist.name)
     }
 
     func updatePlaylistTracks(

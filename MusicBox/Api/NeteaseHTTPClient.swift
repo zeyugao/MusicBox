@@ -381,6 +381,22 @@ final class NeteaseHTTPClient {
         )
     }
 
+    func createPlaylist(
+        name: String,
+        privacy: Int,
+        cacheTtl: TimeInterval = 0
+    ) async throws -> Data {
+        try await perform(
+            path: "/api/playlist/create",
+            fields: [
+                "name": name,
+                "privacy": privacy,
+                "type": "NORMAL",
+            ],
+            cacheTtl: cacheTtl
+        )
+    }
+
     func updatePlaylistTracks(
         operation: String,
         playlistID: UInt64,

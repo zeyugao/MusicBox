@@ -107,6 +107,58 @@ final class NeteaseHTTPClientTests: XCTestCase {
         } catch {}
     }
 
+    func testPlaylistCreatePostsNamePrivacyAndReturnsPlaylist() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        MockURLProtocol.configure { request in
+            XCTAssertEqual(request.url?.host, "interface.music.163.com")
+            XCTAssertEqual(request.url?.path, "/api/playlist/create")
+            let form = try formFields(from: request)
+            XCTAssertEqual(form["name"], "Road Trip")
+            XCTAssertEqual(form["privacy"], "10")
+            XCTAssertEqual(form["type"], "NORMAL")
+            return (
+                response(for: request),
+                Data(#"{"code":200,"id":123,"playlist":{"id":123,"name":"Road Trip","trackCount":0}}"#.utf8)
+            )
+        }
+
+        let playlist = try await api.playlist_create(name: "Road Trip", isPrivate: true)
+        XCTAssertEqual(playlist, CloudMusicApi.CreatedPlaylist(id: 123, name: "Road Trip"))
+
+        MockURLProtocol.configure { request in
+            (response(for: request), Data(#"{"code":400,"message":"name too long"}"#.utf8))
+        }
+        do {
+            _ = try await api.playlist_create(name: "x", isPrivate: false)
+            XCTFail("Expected an error payload to throw")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "400: name too long")
+        }
+    }
+
+    func testSearchWithoutMatchesReturnsEmptyResults() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        MockURLProtocol.configure { request in
+            XCTAssertEqual(request.url?.path, "/api/search/get")
+            return (response(for: request), Data(#"{"code":200,"result":{"songCount":0}}"#.utf8))
+        }
+
+        let songs = await api.search(keyword: "no such song")
+        XCTAssertEqual(songs?.count, 0)
+    }
+
+    func testPlaylistTracksPropagatesTransportFailures() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        MockURLProtocol.configure { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+
+        do {
+            try await api.playlist_tracks(op: .add, playlistId: 1, trackIds: [2])
+            XCTFail("Expected the transport failure to throw")
+        } catch {}
+    }
+
     func testCellphoneLoginHashesPasswordAndMergesResponseCookie() async throws {
         let client = makeClient()
         let api = CloudMusicApi(client: client)

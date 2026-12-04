@@ -1065,9 +1065,8 @@ class CloudMusicApi {
         }
 
         struct Result2: Decodable {
-            let hasMore: Bool
-            let songCount: Int
-            let songs: [SearchResult.Song]
+            // NetEase omits `songs` when a search has no matches.
+            let songs: [SearchResult.Song]?
         }
 
         struct Result: Decodable {
@@ -1075,7 +1074,7 @@ class CloudMusicApi {
         }
 
         if let parsed = res.asType(Result.self) {
-            return parsed.result.songs
+            return parsed.result.songs ?? []
         }
         return nil
     }
@@ -1085,20 +1084,45 @@ class CloudMusicApi {
         case del = "del"
     }
 
+    struct CreatedPlaylist: Decodable, Equatable {
+        let id: UInt64
+        let name: String
+    }
+
+    /// Creates a regular playlist. NetEase uses privacy `0` for public and `10` for private.
+    func playlist_create(name: String, isPrivate: Bool) async throws -> CreatedPlaylist {
+        let res = try await client.createPlaylist(
+            name: name,
+            privacy: isPrivate ? 10 : 0,
+            cacheTtl: cacheTtl
+        )
+
+        struct Result: Decodable {
+            let code: Int
+            let message: IntOrString?
+            let msg: IntOrString?
+            let playlist: CreatedPlaylist?
+        }
+
+        guard let result = res.asType(Result.self, silent: true) else {
+            throw RequestError.noData
+        }
+        guard result.code == 200, let playlist = result.playlist else {
+            let message = result.message?.stringValue ?? result.msg?.stringValue ?? "Unable to create playlist"
+            throw RequestError.errorCode((result.code, message))
+        }
+        return playlist
+    }
+
     func playlist_tracks(op: PlaylistTracksOp, playlistId: UInt64, trackIds: [UInt64])
         async throws
     {
-        guard
-            let res = try? await client.updatePlaylistTracks(
-                operation: op.rawValue,
-                playlistID: playlistId,
-                trackIDs: trackIds,
-                cacheTtl: cacheTtl
-            )
-        else {
-            print("playlist_tracks failed")
-            return
-        }
+        let res = try await client.updatePlaylistTracks(
+            operation: op.rawValue,
+            playlistID: playlistId,
+            trackIDs: trackIds,
+            cacheTtl: cacheTtl
+        )
 
         struct Result: Decodable {
             let code: Int

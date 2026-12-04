@@ -497,6 +497,10 @@ private final class RecordingCatalogRepository: CatalogRepository {
         nil
     }
 
+    func createPlaylist(name: String, isPrivate _: Bool) async throws -> PlaylistDestination {
+        PlaylistDestination(id: 1, name: name)
+    }
+
     func updatePlaylistTracks(
         _: CloudMusicApi.PlaylistTracksOp,
         playlistID _: UInt64,
@@ -543,6 +547,9 @@ private final class RecordingPlaylistRepository: PlaylistRepository {
     func searchSongs(_: String, limit _: Int, offset _: Int) async -> [CloudMusicApi.SearchResult.Song]? { nil }
     func playlistDetail(id _: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? { detail }
     func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]? { ids.compactMap { songsByID[$0] } }
+    func createPlaylist(name: String, isPrivate _: Bool) async throws -> PlaylistDestination {
+        PlaylistDestination(id: 1, name: name)
+    }
     func updatePlaylistTracks(
         _: CloudMusicApi.PlaylistTracksOp,
         playlistID _: UInt64,
