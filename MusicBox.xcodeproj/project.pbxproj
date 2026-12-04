@@ -49,6 +49,12 @@
 		A2000000000000000000001A /* TransfersFeatureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* TransfersFeatureScreen.swift */; };
 		B10A00010000000000000001 /* NeteasePlaybackClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000002 /* NeteasePlaybackClient.swift */; };
 		B10A00010000000000000003 /* PlaybackReportingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */; };
+		C20000000000000000000001 /* MCPJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000001 /* MCPJSON.swift */; };
+		C20000000000000000000002 /* LocalHTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* LocalHTTPServer.swift */; };
+		C20000000000000000000003 /* MCPEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* MCPEndpoint.swift */; };
+		C20000000000000000000004 /* MusicBoxMCPTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000004 /* MusicBoxMCPTools.swift */; };
+		C20000000000000000000005 /* MCPServerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000005 /* MCPServerController.swift */; };
+		C20000000000000000000010 /* MCPServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000010 /* MCPServerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -107,6 +113,12 @@
 		A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
 		B10A00010000000000000002 /* NeteasePlaybackClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteasePlaybackClient.swift; sourceTree = "<group>"; };
 		B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackReportingCoordinator.swift; sourceTree = "<group>"; };
+		C10000000000000000000001 /* MCPJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPJSON.swift; sourceTree = "<group>"; };
+		C10000000000000000000002 /* LocalHTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalHTTPServer.swift; sourceTree = "<group>"; };
+		C10000000000000000000003 /* MCPEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPEndpoint.swift; sourceTree = "<group>"; };
+		C10000000000000000000004 /* MusicBoxMCPTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBoxMCPTools.swift; sourceTree = "<group>"; };
+		C10000000000000000000005 /* MCPServerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerController.swift; sourceTree = "<group>"; };
+		C10000000000000000000010 /* MCPServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -152,6 +164,7 @@
 				A30000000000000000000001 /* App */,
 				A30000000000000000000002 /* Features */,
 				A30000000000000000000003 /* Playback */,
+				C30000000000000000000001 /* MCP */,
 				A30000000000000000000004 /* Services */,
 				A30000000000000000000005 /* Shared */,
 				2D01B1382C0A19A3004E6102 /* Info.plist */,
@@ -204,6 +217,7 @@
 				A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */,
 				A1B2C3D4E5F60718293A4B71 /* FeatureModelsTests.swift */,
 				A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */,
+				C10000000000000000000010 /* MCPServerTests.swift */,
 			);
 			path = MusicBoxTests;
 			sourceTree = "<group>";
@@ -321,6 +335,18 @@
 				A1000000000000000000001A /* TransfersFeatureScreen.swift */,
 			);
 			path = Transfers;
+			sourceTree = "<group>";
+		};
+		C30000000000000000000001 /* MCP */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000001 /* MCPJSON.swift */,
+				C10000000000000000000002 /* LocalHTTPServer.swift */,
+				C10000000000000000000003 /* MCPEndpoint.swift */,
+				C10000000000000000000004 /* MusicBoxMCPTools.swift */,
+				C10000000000000000000005 /* MCPServerController.swift */,
+			);
+			path = MCP;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -456,6 +482,11 @@
 				A2000000000000000000000C /* MusicRepository.swift in Sources */,
 				A2000000000000000000000D /* PlayerOverlayMetrics.swift in Sources */,
 				A2000000000000000000000E /* FoundationExtensions.swift in Sources */,
+				C20000000000000000000001 /* MCPJSON.swift in Sources */,
+				C20000000000000000000002 /* LocalHTTPServer.swift in Sources */,
+				C20000000000000000000003 /* MCPEndpoint.swift in Sources */,
+				C20000000000000000000004 /* MusicBoxMCPTools.swift in Sources */,
+				C20000000000000000000005 /* MCPServerController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -468,6 +499,7 @@
 				A1B2C3D4E5F60718293A4B6E /* PlaybackStoreTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B70 /* FeatureModelsTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B72 /* AppSettingsTests.swift in Sources */,
+				C20000000000000000000010 /* MCPServerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -621,8 +653,10 @@
 				DEVELOPMENT_ASSET_PATHS = "\"MusicBox/Preview Content\"";
 				DEVELOPMENT_TEAM = ZB269V8J92;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readonly;
 				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
@@ -660,8 +694,10 @@
 				DEVELOPMENT_ASSET_PATHS = "\"MusicBox/Preview Content\"";
 				DEVELOPMENT_TEAM = ZB269V8J92;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readonly;
 				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;

@@ -490,11 +490,11 @@ private final class RecordingCatalogRepository: CatalogRepository {
         nil
     }
 
-    func playlistDetail(id _: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
+    func playlistDetail(id _: UInt64, cached _: Bool) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
         nil
     }
 
-    func songs(ids _: [UInt64]) async -> [CloudMusicApi.Song]? {
+    func songs(ids _: [UInt64], cached _: Bool) async -> [CloudMusicApi.Song]? {
         nil
     }
 
@@ -546,8 +546,10 @@ private final class RecordingPlaylistRepository: PlaylistRepository {
     func recommendedResources() async -> [CloudMusicApi.RecommandPlaylistItem]? { nil }
     func searchSuggestions(for _: String) async -> [CloudMusicApi.SearchResult.Song]? { nil }
     func searchSongs(_: String, limit _: Int, offset _: Int) async -> [CloudMusicApi.SearchResult.Song]? { nil }
-    func playlistDetail(id _: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? { detail }
-    func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]? { ids.compactMap { songsByID[$0] } }
+    func playlistDetail(id _: UInt64, cached _: Bool) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
+        detail
+    }
+    func songs(ids: [UInt64], cached _: Bool) async -> [CloudMusicApi.Song]? { ids.compactMap { songsByID[$0] } }
     func createPlaylist(name: String, isPrivate _: Bool) async throws -> PlaylistDestination {
         PlaylistDestination(id: 1, name: name)
     }

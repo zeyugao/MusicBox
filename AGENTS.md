@@ -46,6 +46,7 @@ MusicBox/
 ├── Features/                # Explore, playlist, cloud, login, settings, comments models/views
 ├── Playback/                # Queue state machine, store, engine, lyrics, player UI
 │   └── Presentation/        # Floating player, queue, lyrics, presentation adapter
+├── MCP/                     # Loopback Streamable HTTP MCP server and tool adapters
 ├── Services/                # Repository facade and playback reporting/relay coordinator
 ├── Shared/                  # Cross-cutting view and Foundation helpers
 ├── Api/                     # Concrete NetEase HTTP, EAPI, Dawn and relay transports
@@ -57,7 +58,8 @@ MusicBox/
 
 - `AppModel` is the sole composition root. It owns `AccountStore`, `AppRouter`,
   `AlertCenter`, `TransferCenter`, `AppSettings`, `PlaybackStore`,
-  `PlaybackReportingCoordinator`, and `SystemPlaybackBridge`.
+  `PlaybackReportingCoordinator`, `MCPServerController`, and
+  `SystemPlaybackBridge`.
 - `ContentView` lives in `App/AppShellView.swift`. It only renders the
   navigation shell, one floating player capsule, the lyrics inspector, and
   application alerts.
@@ -83,6 +85,30 @@ MusicBox/
   `NeteaseMusicRepository`.
 - `PlayerOverlayMetrics` provides the bottom clearance for all shell content.
   Do not add fake table rows, duplicated players, or ad hoc bottom spacers.
+
+## MCP Server
+
+- `MCPServerController` owns the MCP settings (enabled, port, auth header name
+  and value) and starts `LocalHTTPServer` only after `AppModel.start()`, never
+  under tests. The listener binds to the loopback interface only.
+- `MCPEndpoint` implements stateless Streamable HTTP at `/mcp`: POST returns
+  `application/json`, GET/DELETE return 405, foreign `Origin` headers get 403,
+  and the configured header is compared in constant time. An empty header
+  value disables authentication.
+- `MusicBoxMCPTools` calls repository capabilities and `AccountStore`.
+  `upload_to_cloud` only enqueues `TransferCenter` jobs and returns their IDs,
+  so uploads appear in the Transfers screen and never hold an HTTP request
+  open; `get_transfer_status` reads those jobs, including each `cloudSongID`,
+  and `retry_transfers` requeues failed jobs under the same IDs.
+- `list_playlist_songs` reads playlist and song details uncached because agents
+  check cloud match state right after changing it. Tool output reports names
+  in NFC; NetEase stores names uploaded from file URLs decomposed.
+  Report argument and NetEase failures as tool results with `isError`, not
+  JSON-RPC errors. Add new tools there, backed by a repository capability.
+- `MCPJSON` is the MCP wire type. Do not merge it with the relay client's
+  lenient `JSONValue`, which coerces numbers, strings, and booleans.
+- The sandbox grants incoming connections and read-only Downloads access for
+  the MCP upload tool, in addition to the existing Music folder access.
 
 ## Playback Architecture
 
@@ -167,6 +193,8 @@ MusicBox/
 - Keep raw HTTP, Dawn, relay, and handoff tests in
   `NeteaseHTTPClientTests`; verify no pause or same-track seek creates an
   incorrect playback-end record.
+- Keep `MCPServerTests` covering HTTP parsing, endpoint auth/origin rules,
+  tool argument handling with repository fakes, and one real loopback request.
 - Manually smoke test login, remote/local cache playback, rapid skips, media
   keys, sleep prevention, queue restore, relay handoff, and window hide/restore
   on a macOS 26 host.

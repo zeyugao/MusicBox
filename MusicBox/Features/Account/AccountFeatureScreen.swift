@@ -327,6 +327,8 @@ private struct SettingsScreen: View {
                     Divider()
                     RelaySettingsSection()
                     Divider()
+                    MCPSettingsSection()
+                    Divider()
                     AccountActionsSettingsSection()
                     Divider()
                     AboutSettingsSection()
@@ -478,6 +480,81 @@ private struct RelaySettingsSection: View {
                 .disabled(!app.reporting.relayAvailable || app.reporting.isUpdatingRelaySetting)
             }
         }
+    }
+}
+
+private struct MCPSettingsSection: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        @Bindable var mcp = app.mcpServer
+        SettingsSection(title: String(localized: "settings.mcp.title"), icon: "point.3.connected.trianglepath.dotted") {
+            SettingsRow(icon: "power", title: String(localized: "settings.mcp.enable"), description: statusText) {
+                Toggle("", isOn: $mcp.isEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+            Divider()
+            SettingsRow(icon: "number", title: String(localized: "settings.mcp.port"), description: "") {
+                TextField("", value: $mcp.port, format: .number.grouping(.never))
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 80)
+                    .help(String(localized: "settings.mcp.port.help"))
+            }
+            SettingsRow(icon: "key", title: String(localized: "settings.mcp.auth_header"), description: "") {
+                TextField(MCPServerController.defaultAuthHeaderName, text: $mcp.authHeaderName)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+            }
+            SettingsRow(
+                icon: "lock",
+                title: String(localized: "settings.mcp.auth_value"),
+                description: mcp.authorization == nil ? String(localized: "settings.mcp.no_auth") : ""
+            ) {
+                HStack(spacing: 6) {
+                    TextField("", text: $mcp.authHeaderValue)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.body.monospaced())
+                        .frame(width: 190)
+                    Button {
+                        mcp.regenerateToken()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(String(localized: "settings.mcp.regenerate_token"))
+                }
+            }
+            Divider()
+            HStack {
+                Spacer()
+                Button(String(localized: "settings.mcp.copy_url")) {
+                    copy(mcp.endpointURL)
+                }
+                Button(String(localized: "settings.mcp.copy_config")) {
+                    copy(mcp.clientConfiguration)
+                }
+            }
+        }
+    }
+
+    private var statusText: String {
+        switch app.mcpServer.status {
+        case .stopped:
+            return ""
+        case .starting:
+            return String(localized: "settings.mcp.status.starting")
+        case .running:
+            return app.mcpServer.endpointURL
+        case .failed(let message):
+            return String(localized: "settings.mcp.status.failed \(message)")
+        }
+    }
+
+    private func copy(_ string: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(string, forType: .string)
     }
 }
 

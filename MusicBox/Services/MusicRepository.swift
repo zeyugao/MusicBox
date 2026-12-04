@@ -34,14 +34,25 @@ protocol CatalogRepository: AnyObject {
     func recommendedResources() async -> [CloudMusicApi.RecommandPlaylistItem]?
     func searchSuggestions(for query: String) async -> [CloudMusicApi.SearchResult.Song]?
     func searchSongs(_ query: String, limit: Int, offset: Int) async -> [CloudMusicApi.SearchResult.Song]?
-    func playlistDetail(id: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])?
-    func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]?
+    /// `cached` reuses responses for 60 seconds; pass false when cloud match state must be current.
+    func playlistDetail(id: UInt64, cached: Bool) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])?
+    func songs(ids: [UInt64], cached: Bool) async -> [CloudMusicApi.Song]?
     func createPlaylist(name: String, isPrivate: Bool) async throws -> PlaylistDestination
     func updatePlaylistTracks(
         _ operation: CloudMusicApi.PlaylistTracksOp,
         playlistID: UInt64,
         trackIDs: [UInt64]
     ) async throws
+}
+
+extension CatalogRepository {
+    func playlistDetail(id: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
+        await playlistDetail(id: id, cached: true)
+    }
+
+    func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]? {
+        await songs(ids: ids, cached: true)
+    }
 }
 
 @MainActor
@@ -144,13 +155,13 @@ final class NeteaseMusicRepository: MusicRepository {
         await api(cacheTTL: 60).search(keyword: query, limit: limit, offset: offset)
     }
 
-    func playlistDetail(id: UInt64) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
-        guard let detail = await api(cacheTTL: 60).playlist_detail(id: id) else { return nil }
+    func playlistDetail(id: UInt64, cached: Bool) async -> (tracks: [CloudMusicApi.Song], trackIDs: [UInt64])? {
+        guard let detail = await api(cacheTTL: cached ? 60 : 0).playlist_detail(id: id) else { return nil }
         return (tracks: detail.tracks, trackIDs: detail.trackIds)
     }
 
-    func songs(ids: [UInt64]) async -> [CloudMusicApi.Song]? {
-        await api(cacheTTL: 60).song_detail(ids: ids)
+    func songs(ids: [UInt64], cached: Bool) async -> [CloudMusicApi.Song]? {
+        await api(cacheTTL: cached ? 60 : 0).song_detail(ids: ids)
     }
 
     func setLiked(songID: UInt64, liked: Bool) async throws {

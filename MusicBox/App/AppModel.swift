@@ -534,6 +534,7 @@ final class AppModel {
     let playback: PlaybackStore
     let playbackPresentation: PlaybackPresentationModel
     let reporting: PlaybackReportingCoordinator
+    let mcpServer: MCPServerController
     private let systemPlayback: SystemPlaybackBridge
     private var playbackListener: UUID?
     private var playlistRefreshTask: Task<Void, Never>?
@@ -549,11 +550,21 @@ final class AppModel {
         let reportingCoordinator = PlaybackReportingCoordinator(repository: repository)
         let alertCenter = AlertCenter()
         let appSettings = AppSettings()
+        let accountStore = AccountStore(repository: repository)
+        let transferCenter = TransferCenter(repository: repository)
         self.repository = repository
-        account = AccountStore(repository: repository)
+        account = accountStore
         router = AppRouter()
         alerts = alertCenter
-        transfers = TransferCenter(repository: repository)
+        transfers = transferCenter
+        mcpServer = MCPServerController(
+            tools: MusicBoxMCPTools(
+                repository: repository,
+                account: accountStore,
+                transfers: transferCenter
+            ),
+            serverVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        )
         settings = appSettings
         playback = playbackStore
         playbackPresentation = PlaybackPresentationModel(playback: playbackStore)
@@ -597,6 +608,7 @@ final class AppModel {
         isStarted = true
         guard !Self.isRunningTests else { return }
         CloudMusicApi.migrateLegacyAuthenticationIfNeeded()
+        mcpServer.activate()
         playback.restore()
         await refreshAccount()
         schedulePlaylistRefresh()

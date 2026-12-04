@@ -298,6 +298,8 @@ class CloudMusicApi {
         }
 
         struct SimpleSong: Codable {
+            /// The matched catalog song ID when `matchType` is "matched".
+            let id: UInt64?
             let name: String?
             let al: SimpleAlbum?
             let ar: [SimpleArtist]?
