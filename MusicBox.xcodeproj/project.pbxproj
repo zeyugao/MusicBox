@@ -19,8 +19,6 @@
 		2DC8FDB72BF7C58900D21F6A /* URLExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC8FDB12BF7C58900D21F6A /* URLExtension.swift */; };
 		2DED51CF2BD3806D00F9D181 /* CloudMusicApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DED51CE2BD3806D00F9D181 /* CloudMusicApi.swift */; };
 		A1B2C3D4E5F60718293A4B5D /* NeteaseHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* NeteaseHTTPClient.swift */; };
-		B10A00010000000000000001 /* NeteasePlaybackClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000002 /* NeteasePlaybackClient.swift */; };
-		B10A00010000000000000003 /* PlaybackReportingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */; };
 		A1B2C3D4E5F60718293A4B61 /* NeteaseHTTPClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B60 /* NeteaseHTTPClientTests.swift */; };
 		A1B2C3D4E5F60718293A4B6D /* PlaybackQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6C /* PlaybackQueueTests.swift */; };
 		A1B2C3D4E5F60718293A4B6E /* PlaybackStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */; };
@@ -29,10 +27,6 @@
 		A20000000000000000000001 /* AppShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* AppShellView.swift */; };
 		A20000000000000000000002 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppModel.swift */; };
 		A20000000000000000000003 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AppSettings.swift */; };
-		A20000000000000000000016 /* ExploreFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* ExploreFeatureModel.swift */; };
-		A20000000000000000000017 /* PlaylistFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* PlaylistFeatureModel.swift */; };
-		A20000000000000000000018 /* CloudFilesFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* CloudFilesFeatureModel.swift */; };
-		A20000000000000000000019 /* CommentsFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* CommentsFeatureModel.swift */; };
 		A20000000000000000000007 /* PlaybackQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* PlaybackQueue.swift */; };
 		A20000000000000000000008 /* PlaybackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* PlaybackStore.swift */; };
 		A20000000000000000000009 /* LyricsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* LyricsController.swift */; };
@@ -48,18 +42,28 @@
 		A20000000000000000000013 /* PlaylistFeatureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* PlaylistFeatureScreen.swift */; };
 		A20000000000000000000014 /* CloudFilesFeatureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* CloudFilesFeatureScreen.swift */; };
 		A20000000000000000000015 /* CommentsFeatureWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* CommentsFeatureWindow.swift */; };
+		A20000000000000000000016 /* ExploreFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* ExploreFeatureModel.swift */; };
+		A20000000000000000000017 /* PlaylistFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* PlaylistFeatureModel.swift */; };
+		A20000000000000000000018 /* CloudFilesFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* CloudFilesFeatureModel.swift */; };
+		A20000000000000000000019 /* CommentsFeatureModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* CommentsFeatureModel.swift */; };
 		A2000000000000000000001A /* TransfersFeatureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* TransfersFeatureScreen.swift */; };
+		B10A00010000000000000001 /* NeteasePlaybackClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000002 /* NeteasePlaybackClient.swift */; };
+		B10A00010000000000000003 /* PlaybackReportingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1B2C3D4E5F60718293A4B67 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2D2800882BCE1F20007A55D5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2D28008F2BCE1F20007A55D5;
+			remoteInfo = MusicBox;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		2D01B1382C0A19A3004E6102 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		2D2800902BCE1F20007A55D5 /* MusicBox.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MusicBox.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1B2C3D4E5F60718293A4B62 /* MusicBoxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MusicBoxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1B2C3D4E5F60718293A4B60 /* NeteaseHTTPClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteaseHTTPClientTests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B6C /* PlaybackQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackQueueTests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackStoreTests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B71 /* FeatureModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureModelsTests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
 		2D2800932BCE1F20007A55D5 /* MusicBoxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBoxApp.swift; sourceTree = "<group>"; };
 		2D2800972BCE1F21007A55D5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2D28009A2BCE1F21007A55D5 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -71,16 +75,9 @@
 		2DC8FDB02BF7C58900D21F6A /* ResourceLoaderDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResourceLoaderDelegate.swift; sourceTree = "<group>"; };
 		2DC8FDB12BF7C58900D21F6A /* URLExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = URLExtension.swift; sourceTree = "<group>"; };
 		2DED51CE2BD3806D00F9D181 /* CloudMusicApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudMusicApi.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B5C /* NeteaseHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteaseHTTPClient.swift; sourceTree = "<group>"; };
-		B10A00010000000000000002 /* NeteasePlaybackClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteasePlaybackClient.swift; sourceTree = "<group>"; };
-		B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackReportingCoordinator.swift; sourceTree = "<group>"; };
 		A10000000000000000000001 /* AppShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellView.swift; sourceTree = "<group>"; };
 		A10000000000000000000002 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
-		A10000000000000000000016 /* ExploreFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExploreFeatureModel.swift; sourceTree = "<group>"; };
-		A10000000000000000000017 /* PlaylistFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistFeatureModel.swift; sourceTree = "<group>"; };
-		A10000000000000000000018 /* CloudFilesFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudFilesFeatureModel.swift; sourceTree = "<group>"; };
-		A10000000000000000000019 /* CommentsFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsFeatureModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* PlaybackQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackQueue.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* PlaybackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000009 /* LyricsController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsController.swift; sourceTree = "<group>"; };
@@ -96,17 +93,23 @@
 		A10000000000000000000013 /* PlaylistFeatureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistFeatureScreen.swift; sourceTree = "<group>"; };
 		A10000000000000000000014 /* CloudFilesFeatureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudFilesFeatureScreen.swift; sourceTree = "<group>"; };
 		A10000000000000000000015 /* CommentsFeatureWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsFeatureWindow.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 /* ExploreFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExploreFeatureModel.swift; sourceTree = "<group>"; };
+		A10000000000000000000017 /* PlaylistFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistFeatureModel.swift; sourceTree = "<group>"; };
+		A10000000000000000000018 /* CloudFilesFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudFilesFeatureModel.swift; sourceTree = "<group>"; };
+		A10000000000000000000019 /* CommentsFeatureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsFeatureModel.swift; sourceTree = "<group>"; };
 		A1000000000000000000001A /* TransfersFeatureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransfersFeatureScreen.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* NeteaseHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteaseHTTPClient.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B60 /* NeteaseHTTPClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteaseHTTPClientTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B62 /* MusicBoxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MusicBoxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4E5F60718293A4B6C /* PlaybackQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackQueueTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackStoreTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B71 /* FeatureModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureModelsTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
+		B10A00010000000000000002 /* NeteasePlaybackClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeteasePlaybackClient.swift; sourceTree = "<group>"; };
+		B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackReportingCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A1B2C3D4E5F60718293A4B65 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		2D28008D2BCE1F20007A55D5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -115,21 +118,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4E5F60718293A4B65 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A1B2C3D4E5F60718293A4B64 /* MusicBoxTests */ = {
-			isa = PBXGroup;
-			children = (
-				A1B2C3D4E5F60718293A4B60 /* NeteaseHTTPClientTests.swift */,
-				A1B2C3D4E5F60718293A4B6C /* PlaybackQueueTests.swift */,
-				A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */,
-				A1B2C3D4E5F60718293A4B71 /* FeatureModelsTests.swift */,
-				A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */,
-			);
-			path = MusicBoxTests;
-			sourceTree = "<group>";
-		};
 		2D2800872BCE1F20007A55D5 = {
 			isa = PBXGroup;
 			children = (
@@ -198,6 +196,18 @@
 			path = CachingPlayerItem;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4E5F60718293A4B64 /* MusicBoxTests */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D4E5F60718293A4B60 /* NeteaseHTTPClientTests.swift */,
+				A1B2C3D4E5F60718293A4B6C /* PlaybackQueueTests.swift */,
+				A1B2C3D4E5F60718293A4B6F /* PlaybackStoreTests.swift */,
+				A1B2C3D4E5F60718293A4B71 /* FeatureModelsTests.swift */,
+				A1B2C3D4E5F60718293A4B73 /* AppSettingsTests.swift */,
+			);
+			path = MusicBoxTests;
+			sourceTree = "<group>";
+		};
 		A30000000000000000000001 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -219,6 +229,37 @@
 				A3000000000000000000000C /* Transfers */,
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000003 /* Playback */ = {
+			isa = PBXGroup;
+			children = (
+				2D2800D92BD21FE9007A55D5 /* PlaylistItem.swift */,
+				A10000000000000000000007 /* PlaybackQueue.swift */,
+				A10000000000000000000008 /* PlaybackStore.swift */,
+				A10000000000000000000009 /* LyricsController.swift */,
+				A1000000000000000000000A /* SystemPlaybackBridge.swift */,
+				A3000000000000000000000B /* Presentation */,
+			);
+			path = Playback;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000004 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000C /* MusicRepository.swift */,
+				B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000005 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000D /* PlayerOverlayMetrics.swift */,
+				A1000000000000000000000E /* FoundationExtensions.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		A30000000000000000000006 /* Account */ = {
@@ -265,27 +306,6 @@
 			path = Comments;
 			sourceTree = "<group>";
 		};
-		A3000000000000000000000C /* Transfers */ = {
-			isa = PBXGroup;
-			children = (
-				A1000000000000000000001A /* TransfersFeatureScreen.swift */,
-			);
-			path = Transfers;
-			sourceTree = "<group>";
-		};
-		A30000000000000000000003 /* Playback */ = {
-			isa = PBXGroup;
-			children = (
-				2D2800D92BD21FE9007A55D5 /* PlaylistItem.swift */,
-				A10000000000000000000007 /* PlaybackQueue.swift */,
-				A10000000000000000000008 /* PlaybackStore.swift */,
-				A10000000000000000000009 /* LyricsController.swift */,
-				A1000000000000000000000A /* SystemPlaybackBridge.swift */,
-				A3000000000000000000000B /* Presentation */,
-			);
-			path = Playback;
-			sourceTree = "<group>";
-		};
 		A3000000000000000000000B /* Presentation */ = {
 			isa = PBXGroup;
 			children = (
@@ -295,54 +315,17 @@
 			path = Presentation;
 			sourceTree = "<group>";
 		};
-		A30000000000000000000004 /* Services */ = {
+		A3000000000000000000000C /* Transfers */ = {
 			isa = PBXGroup;
 			children = (
-				A1000000000000000000000C /* MusicRepository.swift */,
-				B10A00010000000000000004 /* PlaybackReportingCoordinator.swift */,
+				A1000000000000000000001A /* TransfersFeatureScreen.swift */,
 			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		A30000000000000000000005 /* Shared */ = {
-			isa = PBXGroup;
-			children = (
-				A1000000000000000000000D /* PlayerOverlayMetrics.swift */,
-				A1000000000000000000000E /* FoundationExtensions.swift */,
-			);
-			path = Shared;
+			path = Transfers;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
-/* Begin PBXContainerItemProxy section */
-		A1B2C3D4E5F60718293A4B67 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 2D2800882BCE1F20007A55D5 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 2D28008F2BCE1F20007A55D5;
-			remoteInfo = MusicBox;
-		};
-/* End PBXContainerItemProxy section */
-
 /* Begin PBXNativeTarget section */
-		A1B2C3D4E5F60718293A4B63 /* MusicBoxTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A1B2C3D4E5F60718293A4B6B /* Build configuration list for PBXNativeTarget "MusicBoxTests" */;
-			buildPhases = (
-				A1B2C3D4E5F60718293A4B66 /* Sources */,
-				A1B2C3D4E5F60718293A4B65 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				A1B2C3D4E5F60718293A4B68 /* PBXTargetDependency */,
-			);
-			name = MusicBoxTests;
-			productName = MusicBoxTests;
-			productReference = A1B2C3D4E5F60718293A4B62 /* MusicBoxTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 		2D28008F2BCE1F20007A55D5 /* MusicBox */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 2D28009F2BCE1F21007A55D5 /* Build configuration list for PBXNativeTarget "MusicBox" */;
@@ -362,6 +345,23 @@
 			productName = MusicBox;
 			productReference = 2D2800902BCE1F20007A55D5 /* MusicBox.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A1B2C3D4E5F60718293A4B63 /* MusicBoxTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D4E5F60718293A4B6B /* Build configuration list for PBXNativeTarget "MusicBoxTests" */;
+			buildPhases = (
+				A1B2C3D4E5F60718293A4B66 /* Sources */,
+				A1B2C3D4E5F60718293A4B65 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1B2C3D4E5F60718293A4B68 /* PBXTargetDependency */,
+			);
+			name = MusicBoxTests;
+			productName = MusicBoxTests;
+			productReference = A1B2C3D4E5F60718293A4B62 /* MusicBoxTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -405,14 +405,6 @@
 		};
 /* End PBXProject section */
 
-/* Begin PBXTargetDependency section */
-		A1B2C3D4E5F60718293A4B68 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 2D28008F2BCE1F20007A55D5 /* MusicBox */;
-			targetProxy = A1B2C3D4E5F60718293A4B67 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXResourcesBuildPhase section */
 		2D28008E2BCE1F20007A55D5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
@@ -427,18 +419,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A1B2C3D4E5F60718293A4B66 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				A1B2C3D4E5F60718293A4B61 /* NeteaseHTTPClientTests.swift in Sources */,
-				A1B2C3D4E5F60718293A4B6D /* PlaybackQueueTests.swift in Sources */,
-				A1B2C3D4E5F60718293A4B6E /* PlaybackStoreTests.swift in Sources */,
-				A1B2C3D4E5F60718293A4B70 /* FeatureModelsTests.swift in Sources */,
-				A1B2C3D4E5F60718293A4B72 /* AppSettingsTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		2D28008C2BCE1F20007A55D5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -479,7 +459,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4E5F60718293A4B66 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1B2C3D4E5F60718293A4B61 /* NeteaseHTTPClientTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B6D /* PlaybackQueueTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B6E /* PlaybackStoreTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B70 /* FeatureModelsTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B72 /* AppSettingsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1B2C3D4E5F60718293A4B68 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2D28008F2BCE1F20007A55D5 /* MusicBox */;
+			targetProxy = A1B2C3D4E5F60718293A4B67 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		2D28009D2BCE1F21007A55D5 /* Debug */ = {
@@ -688,6 +688,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = ZB269V8J92;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.elsanna.MusicBoxTests;
@@ -703,6 +704,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = ZB269V8J92;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.elsanna.MusicBoxTests;
