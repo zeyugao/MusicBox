@@ -60,7 +60,7 @@ final class CloudFilesFeatureModel {
         errorMessage = nil
         loadTask?.cancel()
         loadTask = Task { [weak self, repository] in
-            let response = await repository.cloudFiles(limit: self?.pageSize ?? 100, offset: 0)
+            let response = try? await repository.cloudFiles(limit: self?.pageSize ?? 100, offset: 0)
             guard let self, !Task.isCancelled else { return }
             self.files = response ?? []
             self.hasMore = (response?.count ?? 0) == self.pageSize
@@ -76,7 +76,7 @@ final class CloudFilesFeatureModel {
         isLoadingMore = true
         let offset = files.count
         moreTask = Task { [weak self, repository] in
-            let response = await repository.cloudFiles(limit: self?.pageSize ?? 100, offset: offset)
+            let response = try? await repository.cloudFiles(limit: self?.pageSize ?? 100, offset: offset)
             guard let self, !Task.isCancelled else { return }
             let newFiles = response ?? []
             let existing = Set(self.files.map(\.pcId))

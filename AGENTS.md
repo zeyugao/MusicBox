@@ -132,6 +132,10 @@ MusicBox/
 - `CloudMusicApi` remains the Swift-facing facade for raw NetEase `/api`
   endpoints. `NeteaseHTTPClient` owns form encoding, cookies, caching, retry
   behavior, and concrete paths.
+- `NeteaseHTTPClient.uploadCloudFile` takes the audio container from the
+  file's leading bytes rather than its extension, sends NFC names, and restarts
+  from the upload check when the finalize steps answer 404 while NetEase is
+  still processing the file.
 - Desktop EAPI, relay, and Dawn protocols belong to `NeteasePlaybackClient`.
   Add explicit methods, never dynamic endpoint dispatch.
 - `CachingPlayerItem` rewrites stream URLs into its resource-loader scheme;

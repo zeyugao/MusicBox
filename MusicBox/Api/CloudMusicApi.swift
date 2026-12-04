@@ -644,22 +644,23 @@ class CloudMusicApi {
         SharedCacheManager.shared.clear()
     }
 
-    func user_cloud(limit: Int = 30, offset: Int = 0) async -> [CloudFile]? {
-        guard
-            let res = try? await client.userCloud(
-                limit: limit,
-                offset: offset,
-                cacheTtl: cacheTtl
-            )
-        else {
-            print("user_cloud failed")
-            return nil
-        }
+    func user_cloud(limit: Int = 30, offset: Int = 0) async throws -> [CloudFile] {
+        let data = try await client.userCloud(limit: limit, offset: offset, cacheTtl: cacheTtl)
 
-        if let parsed = res.asType(CloudFilesResponse.self) {
-            return parsed.data
+        struct Status: Decodable {
+            let code: Int?
+            let message: IntOrString?
+            let msg: IntOrString?
         }
-        return nil
+        if let status = try? JSONDecoder().decode(Status.self, from: data), let code = status.code, code != 200 {
+            let message = status.message?.stringValue ?? status.msg?.stringValue ?? "Unable to load cloud files"
+            throw RequestError.errorCode((code, message))
+        }
+        do {
+            return try JSONDecoder().decode(CloudFilesResponse.self, from: data).data
+        } catch {
+            throw RequestError.Request("Unable to read cloud files: \(NeteaseHTTPClient.decodingSummary(error))")
+        }
     }
 
     func playlist_detail(id: UInt64) async -> (tracks: [Song], trackIds: [UInt64])? {

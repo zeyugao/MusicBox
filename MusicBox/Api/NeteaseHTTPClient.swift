@@ -43,6 +43,10 @@ final class NeteaseHTTPClient {
     private let cookieLock = NSLock()
     private let deviceId: String
     private let weapiSecretKeyGenerator: @Sendable () -> String
+    private let retrySleep: @Sendable (Duration) async throws -> Void
+
+    /// Waits before restarting a cloud upload that NetEase reported as still processing.
+    static let cloudUploadRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(30)]
 
     init(
         session: URLSession = NeteaseHTTPClient.makeDefaultSession(),
@@ -50,11 +54,13 @@ final class NeteaseHTTPClient {
         deviceId: String? = nil,
         weapiSecretKeyGenerator: @escaping @Sendable () -> String = {
             NeteaseHTTPClient.randomBase62(length: 16)
-        }
+        },
+        retrySleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.session = session
         self.defaults = defaults
         self.weapiSecretKeyGenerator = weapiSecretKeyGenerator
+        self.retrySleep = retrySleep
         if let deviceId {
             self.deviceId = deviceId
         } else if let savedDeviceID = defaults.string(forKey: Self.deviceIDKey), !savedDeviceID.isEmpty {
@@ -489,22 +495,49 @@ final class NeteaseHTTPClient {
             }
         }
 
-        let values = try await fileMetadata(at: fileURL)
+        let file = try await fileMetadata(at: fileURL)
         let tags = await mediaTags(at: fileURL)
-        let fileName = fileURL.lastPathComponent
-        let ext = fileURL.pathExtension.isEmpty ? "mp3" : fileURL.pathExtension.lowercased()
-        let normalizedName = Self.normalizedUploadName(fileName)
-        let resolvedSongName = Self.firstNonempty(
-            tags.title,
-            songName,
-            fileURL.deletingPathExtension().lastPathComponent
+        // File URLs carry decomposed (NFD) names; NetEase stores whatever form it receives.
+        let fileName = fileURL.lastPathComponent.precomposedStringWithCanonicalMapping
+        let metadata = CloudUploadMetadata(
+            fileName: fileName,
+            song: Self.firstNonempty(
+                tags.title,
+                songName,
+                URL(fileURLWithPath: fileName).deletingPathExtension().lastPathComponent
+            ).precomposedStringWithCanonicalMapping,
+            artist: Self.firstNonempty(tags.artist, artist, "未知艺术家").precomposedStringWithCanonicalMapping,
+            album: Self.firstNonempty(tags.album, album, "未知专辑").precomposedStringWithCanonicalMapping
         )
-        let resolvedArtist = Self.firstNonempty(tags.artist, artist, "未知艺术家")
-        let resolvedAlbum = Self.firstNonempty(tags.album, album, "未知专辑")
+
+        // NetEase can answer the finalize steps with 404 ("uploadStatus: 9") while it is still processing a
+        // file it already knows by MD5. Repeating the flow from the upload check succeeds once it is done.
+        var retryDelays = Self.cloudUploadRetryDelays[...]
+        while true {
+            do {
+                return try await performCloudUpload(
+                    fileURL: fileURL,
+                    file: file,
+                    metadata: metadata,
+                    progress: progress
+                )
+            } catch let error as CloudUploadStillProcessing {
+                guard let delay = retryDelays.popFirst() else { throw error.underlying }
+                try await retrySleep(delay)
+            }
+        }
+    }
+
+    private func performCloudUpload(
+        fileURL: URL,
+        file: CloudUploadFile,
+        metadata: CloudUploadMetadata,
+        progress: @escaping TransferProgressHandler
+    ) async throws -> UInt64? {
         progress(
             TransferProgress(
                 completedBytes: 0,
-                totalBytes: values.size,
+                totalBytes: file.size,
                 stage: .preparing
             )
         )
@@ -514,8 +547,8 @@ final class NeteaseHTTPClient {
             fields: [
                 "bitrate": "999000",
                 "ext": "",
-                "length": values.size,
-                "md5": values.md5,
+                "length": file.size,
+                "md5": file.md5,
                 "songId": "0",
                 "version": 1,
             ]
@@ -537,12 +570,12 @@ final class NeteaseHTTPClient {
             path: "/api/nos/token/alloc",
             fields: [
                 "bucket": Self.cloudBucket,
-                "ext": ext,
-                "filename": normalizedName,
+                "ext": file.audioExtension,
+                "filename": Self.normalizedUploadName(metadata.fileName),
                 "local": false,
                 "nos_product": 3,
                 "type": "audio",
-                "md5": values.md5,
+                "md5": file.md5,
             ]
         )
         mergeCookies(from: tokenResponse.response)
@@ -565,9 +598,9 @@ final class NeteaseHTTPClient {
             try await upload(
                 fileURL: fileURL,
                 uploadURL: uploadURL,
-                contentLength: values.size,
-                fileExtension: ext,
-                md5: values.md5,
+                contentLength: file.size,
+                fileExtension: file.audioExtension,
+                md5: file.md5,
                 token: try required(tokenResult.token, message: "Missing NOS upload token"),
                 progress: progress
             )
@@ -575,8 +608,8 @@ final class NeteaseHTTPClient {
 
         progress(
             TransferProgress(
-                completedBytes: values.size,
-                totalBytes: values.size,
+                completedBytes: file.size,
+                totalBytes: file.size,
                 stage: .finalizing
             )
         )
@@ -584,12 +617,12 @@ final class NeteaseHTTPClient {
         let infoResponse = try await postCloudEAPI(
             path: "/api/upload/cloud/info/v2",
             fields: [
-                "md5": values.md5,
+                "md5": file.md5,
                 "songid": checkedSongID,
-                "filename": fileName,
-                "song": resolvedSongName,
-                "album": resolvedAlbum,
-                "artist": resolvedArtist,
+                "filename": metadata.fileName,
+                "song": metadata.song,
+                "album": metadata.album,
+                "artist": metadata.artist,
                 "bitrate": "999000",
                 "resourceId": resourceID,
             ]
@@ -600,7 +633,7 @@ final class NeteaseHTTPClient {
             from: infoResponse.data,
             endpoint: "/api/upload/cloud/info/v2"
         )
-        try requireSuccess(
+        try requireFinalizeSuccess(
             info.code?.value,
             data: infoResponse.data,
             endpoint: "/api/upload/cloud/info/v2"
@@ -616,12 +649,20 @@ final class NeteaseHTTPClient {
             from: publishResponse.data,
             endpoint: "/api/cloud/pub/v2"
         )
-        try requireSuccess(
+        try requireFinalizeSuccess(
             published.code?.value,
             data: publishResponse.data,
             endpoint: "/api/cloud/pub/v2"
         )
         return published.privateCloud?.songId.value
+    }
+
+    private func requireFinalizeSuccess(_ code: Int?, data: Data, endpoint: String) throws {
+        do {
+            try requireSuccess(code, data: data, endpoint: endpoint)
+        } catch let error where code == 404 {
+            throw CloudUploadStillProcessing(underlying: error)
+        }
     }
 
     private func post(path: String, fields: [String: Any]) async throws -> (data: Data, response: HTTPURLResponse) {
@@ -946,8 +987,8 @@ final class NeteaseHTTPClient {
         }
     }
 
-    private func fileMetadata(at url: URL) async throws -> (size: Int64, md5: String) {
-        let task = Task.detached(priority: .userInitiated) {
+    private func fileMetadata(at url: URL) async throws -> CloudUploadFile {
+        let task = Task.detached(priority: .userInitiated) { () throws -> CloudUploadFile in
             let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard values.isRegularFile == true, let fileSize = values.fileSize else {
                 throw RequestError.Request("cloud failed to read file")
@@ -963,7 +1004,7 @@ final class NeteaseHTTPClient {
                 hash.update(data: chunk)
             }
             let digest = hash.finalize().map { String(format: "%02hhx", $0) }.joined()
-            return (Int64(fileSize), digest)
+            return CloudUploadFile(size: Int64(fileSize), md5: digest, audioExtension: Self.audioExtension(of: url))
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -1241,6 +1282,41 @@ final class NeteaseHTTPClient {
         Insecure.MD5.hash(data: Data(value.utf8)).map { String(format: "%02hhx", $0) }.joined()
     }
 
+    /// The audio container named by the file's leading bytes, or its path extension when unrecognized.
+    /// Downloaded files are sometimes mislabeled, and NetEase storage rejects FLAC data uploaded as MP3.
+    static func audioExtension(of url: URL) -> String {
+        let fallback = url.pathExtension.isEmpty ? "mp3" : url.pathExtension.lowercased()
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return fallback }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 12), header.count >= 4 else { return fallback }
+        let bytes = [UInt8](header)
+        guard bytes.starts(with: Array("ID3".utf8)), bytes.count >= 10 else {
+            return audioExtension(forHeader: bytes) ?? fallback
+        }
+        // ID3v2 tags can precede MP3 frames and, less commonly, FLAC streams.
+        let tagSize = bytes[6...9].reduce(0) { ($0 << 7) | Int($1 & 0x7F) }
+        let footerSize = bytes[5] & 0x10 == 0 ? 0 : 10
+        guard (try? handle.seek(toOffset: UInt64(10 + tagSize + footerSize))) != nil,
+            let next = try? handle.read(upToCount: 12)
+        else { return "mp3" }
+        return audioExtension(forHeader: [UInt8](next)) ?? "mp3"
+    }
+
+    static func audioExtension(forHeader bytes: [UInt8]) -> String? {
+        func matches(_ signature: String, at offset: Int = 0) -> Bool {
+            let signature = Array(signature.utf8)
+            return bytes.count >= offset + signature.count
+                && Array(bytes[offset..<(offset + signature.count)]) == signature
+        }
+        if matches("fLaC") { return "flac" }
+        if matches("ftyp", at: 4) { return "m4a" }
+        if matches("RIFF"), matches("WAVE", at: 8) { return "wav" }
+        if matches("OggS") { return "ogg" }
+        // MPEG audio frame sync with a non-reserved layer (AAC ADTS uses layer 0).
+        if bytes.count >= 2, bytes[0] == 0xFF, bytes[1] & 0xE0 == 0xE0, bytes[1] & 0x06 != 0 { return "mp3" }
+        return nil
+    }
+
     static func normalizedUploadName(_ fileName: String) -> String {
         URL(fileURLWithPath: fileName)
             .deletingPathExtension()
@@ -1257,7 +1333,7 @@ final class NeteaseHTTPClient {
         }.first ?? ""
     }
 
-    private static func decodingSummary(_ error: Error) -> String {
+    static func decodingSummary(_ error: Error) -> String {
         guard let error = error as? DecodingError else { return error.localizedDescription }
         let context: DecodingError.Context
         switch error {
@@ -1394,6 +1470,23 @@ private struct FlexibleIdentifier: Decodable {
             )
         }
     }
+}
+
+private struct CloudUploadFile {
+    let size: Int64
+    let md5: String
+    let audioExtension: String
+}
+
+private struct CloudUploadMetadata {
+    let fileName: String
+    let song: String
+    let artist: String
+    let album: String
+}
+
+private struct CloudUploadStillProcessing: Error {
+    let underlying: Error
 }
 
 private struct CloudUploadCheck: Decodable {

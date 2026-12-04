@@ -482,6 +482,133 @@ final class NeteaseHTTPClientTests: XCTestCase {
         XCTAssertEqual(finalAttributes[.modificationDate] as? Date, initialModificationDate)
     }
 
+    func testCloudUploadRestartsFromCheckWhileNetEaseIsStillProcessingTheFile() async throws {
+        let sleeps = DurationRecorder()
+        let client = makeClient(retrySleep: { sleeps.record($0) })
+        let fileURL = try makeTemporaryFile(named: "processing.mp3", contents: Data("cloud test audio".utf8))
+        let server = FakeCloudUploadServer()
+        server.respond(to: "/eapi/upload/cloud/info/v2") { attempt in
+            attempt == 1
+                ? #"{"code":404,"msg":"userId: 1. uploadStatus: 9. songId: 42."}"#
+                : #"{"code":200,"songId":42}"#
+        }
+        MockURLProtocol.configure(server.handle)
+
+        let songID = try await client.uploadCloudFile(fileURL: fileURL, songName: nil, artist: nil, album: nil)
+
+        XCTAssertEqual(songID, 42)
+        XCTAssertEqual(sleeps.snapshot(), [.seconds(5)])
+        XCTAssertEqual(MockURLProtocol.requests().map { $0.url?.path }, [
+            "/eapi/cloud/upload/check",
+            "/weapi/nos/token/alloc",
+            "/lbs",
+            "/eapi/upload/cloud/info/v2",
+            "/eapi/cloud/upload/check",
+            "/weapi/nos/token/alloc",
+            "/lbs",
+            "/eapi/upload/cloud/info/v2",
+            "/eapi/cloud/pub/v2",
+        ])
+    }
+
+    func testCloudUploadStopsRetryingProcessingFailuresAndNeverRetriesOtherErrors() async throws {
+        let sleeps = DurationRecorder()
+        let client = makeClient(retrySleep: { sleeps.record($0) })
+        let fileURL = try makeTemporaryFile(named: "stuck.mp3", contents: Data("cloud test audio".utf8))
+        let server = FakeCloudUploadServer()
+        server.respond(to: "/eapi/cloud/pub/v2") { _ in #"{"code":404,"msg":"uploadStatus: 9"}"# }
+        MockURLProtocol.configure(server.handle)
+
+        do {
+            _ = try await client.uploadCloudFile(fileURL: fileURL, songName: nil, artist: nil, album: nil)
+            XCTFail("Expected the upload to fail")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "404: uploadStatus: 9")
+        }
+        XCTAssertEqual(sleeps.snapshot(), NeteaseHTTPClient.cloudUploadRetryDelays)
+        XCTAssertEqual(server.count("/eapi/cloud/upload/check"), NeteaseHTTPClient.cloudUploadRetryDelays.count + 1)
+
+        let failingServer = FakeCloudUploadServer()
+        failingServer.respond(to: "/eapi/upload/cloud/info/v2") { _ in #"{"code":500,"msg":"server error"}"# }
+        MockURLProtocol.configure(failingServer.handle)
+        do {
+            _ = try await client.uploadCloudFile(fileURL: fileURL, songName: nil, artist: nil, album: nil)
+            XCTFail("Expected the upload to fail")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "500: server error")
+        }
+        XCTAssertEqual(failingServer.count("/eapi/cloud/upload/check"), 1)
+        XCTAssertEqual(sleeps.snapshot().count, NeteaseHTTPClient.cloudUploadRetryDelays.count)
+    }
+
+    func testCloudUploadUsesTheDetectedFormatAndComposedNames() async throws {
+        let client = makeClient()
+        let decomposedName = "シャイニーカラーズ - ざ.mp3".decomposedStringWithCanonicalMapping
+        let fileURL = try makeTemporaryFile(
+            named: decomposedName,
+            contents: Data("fLaC".utf8) + Data(repeating: 0, count: 64)
+        )
+        let server = FakeCloudUploadServer()
+        server.needUpload = true
+        MockURLProtocol.configure(server.handle)
+
+        _ = try await client.uploadCloudFile(fileURL: fileURL, songName: nil, artist: nil, album: nil)
+
+        let composedName = "シャイニーカラーズ - ざ.mp3"
+        XCTAssertEqual(server.tokenPayloads.map { $0["ext"] as? String }, ["flac"])
+        XCTAssertEqual(
+            server.tokenPayloads.map { $0["filename"] as? String },
+            [NeteaseHTTPClient.normalizedUploadName(composedName)]
+        )
+        XCTAssertEqual(server.nosContentTypes, ["audio/flac"])
+        let info = try XCTUnwrap(server.infoPayloads.first)
+        XCTAssertEqual(info["filename"] as? String, composedName)
+        XCTAssertEqual(info["song"] as? String, "シャイニーカラーズ - ざ")
+        XCTAssertEqual((info["filename"] as? String)?.unicodeScalars.count, composedName.unicodeScalars.count)
+    }
+
+    func testAudioExtensionPrefersFileContentsOverTheNameExtension() throws {
+        let id3Tag: [UInt8] = Array("ID3".utf8) + [4, 0, 0, 0, 0, 0, 2, 0, 0]
+        let mp3Frame: [UInt8] = [0xFF, 0xFB, 0x90, 0x00]
+        let cases: [(name: String, bytes: [UInt8], expected: String)] = [
+            ("flac-named.mp3", Array("fLaC".utf8) + [0, 0, 0, 34], "flac"),
+            ("tagged-mp3.flac", id3Tag + mp3Frame, "mp3"),
+            ("tagged-flac.mp3", id3Tag + Array("fLaC".utf8), "flac"),
+            ("movie.mp3", [0, 0, 0, 0x20] + Array("ftypM4A ".utf8), "m4a"),
+            ("wave.mp3", Array("RIFF".utf8) + [0, 0, 0, 0] + Array("WAVE".utf8), "wav"),
+            ("adts.aac", [0xFF, 0xF1, 0x50, 0x80], "aac"),
+            ("text.FLAC", Array("plain text".utf8), "flac"),
+            ("no-extension", Array("plain text".utf8), "mp3"),
+        ]
+        for testCase in cases {
+            let url = try makeTemporaryFile(named: testCase.name, contents: Data(testCase.bytes))
+            XCTAssertEqual(NeteaseHTTPClient.audioExtension(of: url), testCase.expected, testCase.name)
+        }
+    }
+
+    func testUserCloudReportsServerAndDecodingErrors() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        MockURLProtocol.configure { request in
+            (response(for: request), Data(#"{"code":405,"message":"操作频繁，请稍候再试"}"#.utf8))
+        }
+        do {
+            _ = try await api.user_cloud(limit: 1, offset: 0)
+            XCTFail("Expected a server error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "405: 操作频繁，请稍候再试")
+        }
+
+        MockURLProtocol.configure { request in
+            (response(for: request), Data(#"{"code":200,"count":1,"data":[{"fileName":"a.mp3"}]}"#.utf8))
+        }
+        do {
+            _ = try await api.user_cloud(limit: 1, offset: 0)
+            XCTFail("Expected a decoding error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.hasPrefix("Unable to read cloud files: data.Index 0"), error.localizedDescription)
+        }
+    }
+
     func testCloudUploadDecodeErrorNamesEndpointAndOnlyReportsShape() async throws {
         let client = makeClient()
         let fileURL = FileManager.default.temporaryDirectory
@@ -948,15 +1075,28 @@ final class NeteaseHTTPClientTests: XCTestCase {
         XCTAssertEqual(decodedEvents[1].payload["time"] as? Double, 12)
     }
 
-    private func makeClient() -> NeteaseHTTPClient {
+    private func makeClient(
+        retrySleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }
+    ) -> NeteaseHTTPClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
         return NeteaseHTTPClient(
             session: URLSession(configuration: configuration),
             defaults: defaults,
             deviceId: "test-device",
-            weapiSecretKeyGenerator: { "abcdefghijklmnop" }
+            weapiSecretKeyGenerator: { "abcdefghijklmnop" },
+            retrySleep: retrySleep
         )
+    }
+
+    private func makeTemporaryFile(named name: String, contents: Data) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MusicBox-cloud-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(name)
+        try contents.write(to: url)
+        return url
     }
 
     private func makePlaybackClient() -> NeteasePlaybackClient {
@@ -994,6 +1134,87 @@ private enum TestError: Error {
     case invalidRequest(String)
     case missingRequestBody
     case failedToReadRequestBody
+}
+
+private final class DurationRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Duration] = []
+
+    func record(_ value: Duration) {
+        lock.lock()
+        values.append(value)
+        lock.unlock()
+    }
+
+    func snapshot() -> [Duration] {
+        lock.lock()
+        defer { lock.unlock() }
+        return values
+    }
+}
+
+/// Serves the cloud upload endpoints with successful defaults; tests override single endpoints per attempt.
+private final class FakeCloudUploadServer: @unchecked Sendable {
+    var needUpload = false
+    private let lock = NSLock()
+    private var responders: [String: (Int) -> String] = [:]
+    private var counts: [String: Int] = [:]
+    private var recordedTokenPayloads: [[String: Any]] = []
+    private var recordedInfoPayloads: [[String: Any]] = []
+    private var recordedContentTypes: [String?] = []
+
+    var tokenPayloads: [[String: Any]] { locked { recordedTokenPayloads } }
+    var infoPayloads: [[String: Any]] { locked { recordedInfoPayloads } }
+    var nosContentTypes: [String?] { locked { recordedContentTypes } }
+
+    func respond(to path: String, with body: @escaping (Int) -> String) {
+        locked { responders[path] = body }
+    }
+
+    func count(_ path: String) -> Int {
+        locked { counts[path] ?? 0 }
+    }
+
+    func handle(_ request: URLRequest) throws -> (HTTPURLResponse, Data) {
+        let path = request.url?.path ?? ""
+        let (attempt, responder) = locked { () -> (Int, ((Int) -> String)?) in
+            counts[path, default: 0] += 1
+            return (counts[path] ?? 0, responders[path])
+        }
+        if let responder {
+            return (response(for: request), Data(responder(attempt).utf8))
+        }
+        switch (request.url?.host, path) {
+        case ("interfacepc.music.163.com", "/eapi/cloud/upload/check"):
+            return (response(for: request), Data(#"{"code":200,"needUpload":\#(needUpload),"songId":42}"#.utf8))
+        case ("music.163.com", "/weapi/nos/token/alloc"):
+            let payload = try decodeWEAPIPayload(requestBody(from: request), secretKey: "abcdefghijklmnop")
+            locked { recordedTokenPayloads.append(payload) }
+            return (
+                response(for: request),
+                Data(#"{"code":200,"result":{"token":"nos-token","objectKey":"folder/object","resourceId":7}}"#.utf8)
+            )
+        case ("wanproxy.127.net", "/lbs"):
+            return (response(for: request), Data(#"{"upload":["http://upload.example.test"]}"#.utf8))
+        case ("upload.example.test", _):
+            locked { recordedContentTypes.append(request.value(forHTTPHeaderField: "Content-Type")) }
+            return (response(for: request), Data())
+        case ("interfacepc.music.163.com", "/eapi/upload/cloud/info/v2"):
+            let payload = try decodeEAPIRequest(request).payload
+            locked { recordedInfoPayloads.append(payload) }
+            return (response(for: request), Data(#"{"code":200,"songId":42}"#.utf8))
+        case ("interfacepc.music.163.com", "/eapi/cloud/pub/v2"):
+            return (response(for: request), Data(#"{"code":200,"privateCloud":{"songId":42}}"#.utf8))
+        default:
+            throw TestError.unexpectedRequest(request.url?.absoluteString ?? "missing URL")
+        }
+    }
+
+    private func locked<T>(_ body: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
+    }
 }
 
 private final class TransferProgressRecorder: @unchecked Sendable {

@@ -46,7 +46,7 @@ protocol CatalogRepository: AnyObject {
 
 @MainActor
 protocol CloudRepository: AnyObject {
-    func cloudFiles(limit: Int, offset: Int) async -> [CloudMusicApi.CloudFile]?
+    func cloudFiles(limit: Int, offset: Int) async throws -> [CloudMusicApi.CloudFile]
     func uploadCloudFile(
         _ fileURL: URL,
         title: String?,
@@ -170,8 +170,8 @@ final class NeteaseMusicRepository: MusicRepository {
         try await api().playlist_tracks(op: operation, playlistId: playlistID, trackIds: trackIDs)
     }
 
-    func cloudFiles(limit: Int, offset: Int) async -> [CloudMusicApi.CloudFile]? {
-        await api().user_cloud(limit: limit, offset: offset)
+    func cloudFiles(limit: Int, offset: Int) async throws -> [CloudMusicApi.CloudFile] {
+        try await api().user_cloud(limit: limit, offset: offset)
     }
 
     func uploadCloudFile(

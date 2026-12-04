@@ -556,7 +556,7 @@ private final class RecordingPlaylistRepository: PlaylistRepository {
         playlistID _: UInt64,
         trackIDs _: [UInt64]
     ) async throws {}
-    func cloudFiles(limit _: Int, offset _: Int) async -> [CloudMusicApi.CloudFile]? { nil }
+    func cloudFiles(limit _: Int, offset _: Int) async throws -> [CloudMusicApi.CloudFile] { throw RequestError.noData }
     func uploadCloudFile(
         _: URL,
         title _: String?,
@@ -575,7 +575,7 @@ private final class RecordingCloudRepository: CloudRepository {
     var secondPage: [CloudMusicApi.CloudFile] = []
     private(set) var offsets: [Int] = []
 
-    func cloudFiles(limit _: Int, offset: Int) async -> [CloudMusicApi.CloudFile]? {
+    func cloudFiles(limit _: Int, offset: Int) async throws -> [CloudMusicApi.CloudFile] {
         offsets.append(offset)
         return offset == 0 ? firstPage : secondPage
     }
