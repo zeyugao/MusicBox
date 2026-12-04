@@ -452,7 +452,7 @@ final class AccountStore {
             playlists = []
             likedSongIDs = []
         }
-        async let fetchedPlaylists = repository.userPlaylists(for: profile.userId)
+        async let fetchedPlaylists = repository.allUserPlaylists(for: profile.userId)
         async let fetchedLikes = repository.likedSongIDs(for: profile.userId)
         do {
             playlists = try await fetchedPlaylists
@@ -466,7 +466,7 @@ final class AccountStore {
     func refreshPlaylists() async {
         guard let profile else { return }
         do {
-            playlists = try await repository.userPlaylists(for: profile.userId)
+            playlists = try await repository.allUserPlaylists(for: profile.userId)
             errorMessage = nil
             save()
         } catch {

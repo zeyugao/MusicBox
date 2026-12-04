@@ -557,27 +557,39 @@ class CloudMusicApi {
         return ret.asType(Result.self)?.profile
     }
 
+    struct PlaylistPage: Equatable {
+        let playlists: [PlayListItem]
+        let hasMore: Bool
+    }
+
+    /// Returns playlists `offset..<offset + limit`. NetEase ignores `limit` on this endpoint, and for any
+    /// offset above zero it skips one extra playlist (the liked-songs playlist only counts on the first page),
+    /// so the request always starts at zero and the page is sliced locally.
     func user_playlist(
         uid: UInt64, limit: Int = 30, offset: Int = 0, includeVideo: Bool = true
-    ) async throws -> [CloudMusicApi.PlayListItem] {
+    ) async throws -> PlaylistPage {
+        let end = offset + limit
         let response = try await client.userPlaylist(
             userID: uid,
-            limit: limit,
-            offset: offset,
+            limit: end,
+            offset: 0,
             includeVideo: includeVideo,
             cacheTtl: cacheTtl
         )
 
         struct Result: Decodable {
             let playlist: [PlayListItem]
-            let more: Bool
+            let more: Bool?
         }
 
-        // TODO: Fix more = true
         guard let parsed = response.asType(Result.self, silent: true) else {
             throw RequestError.noData
         }
-        return parsed.playlist
+        let all = parsed.playlist
+        return PlaylistPage(
+            playlists: offset < all.count ? Array(all[offset..<min(end, all.count)]) : [],
+            hasMore: all.count > end || (parsed.more ?? (all.count == end))
+        )
     }
 
     func login_cellphone(phone: String, countrycode: Int = 86, password: String) async

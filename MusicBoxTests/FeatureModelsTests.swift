@@ -160,6 +160,31 @@ final class FeatureModelsTests: XCTestCase {
     }
 
     @MainActor
+    func testAllUserPlaylistsFollowsPagesUntilTheLastPage() async throws {
+        let profile = makeProfile(userID: 7)
+        let repository = RecordingAccountRepository()
+        repository.playlistResponse = (1...5).map { makePlaylist(id: UInt64($0), owner: profile) }
+
+        let playlists = try await repository.allUserPlaylists(for: 7, pageSize: 2)
+
+        XCTAssertEqual(playlists.map(\.id), [1, 2, 3, 4, 5])
+        XCTAssertEqual(repository.playlistOffsets, [0, 2, 4])
+    }
+
+    @MainActor
+    func testAllUserPlaylistsStopsWhenAPageAddsNoNewPlaylists() async throws {
+        let profile = makeProfile(userID: 7)
+        let repository = RecordingAccountRepository()
+        repository.playlistResponse = (1...2).map { makePlaylist(id: UInt64($0), owner: profile) }
+        repository.repeatsFirstPlaylistPage = true
+
+        let playlists = try await repository.allUserPlaylists(for: 7, pageSize: 2)
+
+        XCTAssertEqual(playlists.map(\.id), [1, 2])
+        XCTAssertEqual(repository.playlistOffsets, [0, 2])
+    }
+
+    @MainActor
     func testSongTableControllerOnlyEmitsActivationForAValidRow() {
         let controller = SongTableViewController()
         controller.songs = [makeSong(id: 10), makeSong(id: 11)]
@@ -485,13 +510,21 @@ private final class RecordingAccountRepository: AccountRepository {
     var profile: CloudMusicApi.Profile?
     var playlistResponse: [CloudMusicApi.PlayListItem] = []
     var playlistError: Error?
+    var repeatsFirstPlaylistPage = false
+    private(set) var playlistOffsets: [Int] = []
 
     func loginStatus() async -> CloudMusicApi.Profile? { profile }
-    func userPlaylists(for _: UInt64) async throws -> [CloudMusicApi.PlayListItem] {
+    func userPlaylists(for _: UInt64, limit: Int, offset: Int) async throws -> CloudMusicApi.PlaylistPage {
+        playlistOffsets.append(offset)
         if let playlistError {
             throw playlistError
         }
-        return playlistResponse
+        let start = repeatsFirstPlaylistPage ? 0 : min(offset, playlistResponse.count)
+        let end = min(start + limit, playlistResponse.count)
+        return CloudMusicApi.PlaylistPage(
+            playlists: Array(playlistResponse[start..<end]),
+            hasMore: repeatsFirstPlaylistPage || end < playlistResponse.count
+        )
     }
     func likedSongIDs(for _: UInt64) async -> [UInt64]? { nil }
     func setLiked(songID _: UInt64, liked _: Bool) async throws {}

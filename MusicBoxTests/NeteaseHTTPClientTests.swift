@@ -55,6 +55,45 @@ final class NeteaseHTTPClientTests: XCTestCase {
         XCTAssertEqual(MockURLProtocol.requests().count, 1)
     }
 
+    func testUserPlaylistSendsPagingFieldsAndReportsMore() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        MockURLProtocol.configure { request in
+            XCTAssertEqual(request.url?.path, "/api/user/playlist")
+            let form = try formFields(from: request)
+            XCTAssertEqual(form["uid"], "42")
+            XCTAssertEqual(form["limit"], "6")
+            XCTAssertEqual(form["offset"], "0")
+            return (response(for: request), Data(#"{"code":200,"more":true,"playlist":[]}"#.utf8))
+        }
+
+        let page = try await api.user_playlist(uid: 42, limit: 2, offset: 4)
+        XCTAssertEqual(page.playlists, [])
+        XCTAssertTrue(page.hasMore)
+    }
+
+    func testUserPlaylistPagesLocallyBecauseNetEaseIgnoresLimitAndShiftsOffsets() async throws {
+        let api = CloudMusicApi(client: makeClient())
+        let playlists = (1...3).map { id in
+            #"{"subscribed":false,"coverImgUrl":"","name":"P\#(id)","id":\#(id),"createTime":0,"userId":42,"privacy":0,"creator":{"avatarUrl":"","nickname":"n","userId":42}}"#
+        }
+        MockURLProtocol.configure { request in
+            XCTAssertEqual(try formFields(from: request)["offset"], "0")
+            return (response(for: request), Data(#"{"code":200,"more":false,"playlist":[\#(playlists.joined(separator: ","))]}"#.utf8))
+        }
+
+        let page = try await api.user_playlist(uid: 42, limit: 2, offset: 0)
+        XCTAssertEqual(page.playlists.map(\.id), [1, 2])
+        XCTAssertTrue(page.hasMore)
+
+        let lastPage = try await api.user_playlist(uid: 42, limit: 2, offset: 2)
+        XCTAssertEqual(lastPage.playlists.map(\.id), [3])
+        XCTAssertFalse(lastPage.hasMore)
+
+        let pastEnd = try await api.user_playlist(uid: 42, limit: 2, offset: 5)
+        XCTAssertEqual(pastEnd.playlists, [])
+        XCTAssertFalse(pastEnd.hasMore)
+    }
+
     func testUserPlaylistThrowsForErrorPayload() async throws {
         let api = CloudMusicApi(client: makeClient())
         MockURLProtocol.configure { request in

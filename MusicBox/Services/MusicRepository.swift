@@ -4,12 +4,29 @@ import Foundation
 @MainActor
 protocol AccountRepository: AnyObject {
     func loginStatus() async -> CloudMusicApi.Profile?
-    func userPlaylists(for userID: UInt64) async throws -> [CloudMusicApi.PlayListItem]
+    func userPlaylists(for userID: UInt64, limit: Int, offset: Int) async throws -> CloudMusicApi.PlaylistPage
     func likedSongIDs(for userID: UInt64) async -> [UInt64]?
     func setLiked(songID: UInt64, liked: Bool) async throws
     func setCookie(_ cookie: String)
     func currentCookie() -> String?
     func logout() async
+}
+
+extension AccountRepository {
+    /// Loads every page of the user's created and subscribed playlists.
+    func allUserPlaylists(for userID: UInt64, pageSize: Int = 1_000) async throws -> [CloudMusicApi.PlayListItem] {
+        var playlists: [CloudMusicApi.PlayListItem] = []
+        var seenIDs = Set<UInt64>()
+        var offset = 0
+        while true {
+            let page = try await userPlaylists(for: userID, limit: pageSize, offset: offset)
+            offset += page.playlists.count
+            let newPlaylists = page.playlists.filter { seenIDs.insert($0.id).inserted }
+            playlists.append(contentsOf: newPlaylists)
+            // Stop when NetEase reports the end, or when a page adds nothing so offsets cannot advance.
+            guard page.hasMore, !newPlaylists.isEmpty else { return playlists }
+        }
+    }
 }
 
 @MainActor
@@ -94,8 +111,8 @@ final class NeteaseMusicRepository: MusicRepository {
         await api().login_status()
     }
 
-    func userPlaylists(for userID: UInt64) async throws -> [CloudMusicApi.PlayListItem] {
-        try await api().user_playlist(uid: userID)
+    func userPlaylists(for userID: UInt64, limit: Int, offset: Int) async throws -> CloudMusicApi.PlaylistPage {
+        try await api().user_playlist(uid: userID, limit: limit, offset: offset)
     }
 
     func likedSongIDs(for userID: UInt64) async -> [UInt64]? {
