@@ -133,6 +133,8 @@ struct TransferJob: Identifiable, Equatable {
     var phase: TransferPhase
     var progress: TransferProgress?
     fileprivate var attempt: Int
+    /// Set when an upload succeeds and NetEase reports the new cloud song ID.
+    var cloudSongID: UInt64? = nil
 }
 
 @MainActor
@@ -144,7 +146,7 @@ final class TransferCenter {
         _ artist: String?,
         _ album: String?,
         _ progress: @escaping TransferProgressHandler
-    ) async throws -> Void
+    ) async throws -> UInt64?
     typealias DownloadOperation = @MainActor (
         _ item: PlaylistItem,
         _ progress: @escaping TransferProgressHandler
@@ -167,7 +169,7 @@ final class TransferCenter {
     init(repository: any PlaylistRepository) {
         let resolver = AudioSourceResolver(repository: repository)
         uploadOperation = { fileURL, title, artist, album, progress in
-            _ = try await repository.uploadCloudFile(
+            try await repository.uploadCloudFile(
                 fileURL,
                 title: title,
                 artist: artist,
@@ -194,12 +196,13 @@ final class TransferCenter {
         jobs.contains { $0.direction == direction && !$0.phase.isFinished }
     }
 
+    @discardableResult
     func enqueueUpload(
         fileURL: URL,
         title: String?,
         artist: String?,
         album: String?
-    ) {
+    ) -> UUID {
         let id = UUID()
         jobs.append(
             TransferJob(
@@ -218,6 +221,7 @@ final class TransferCenter {
             album: album
         )
         startWorker(for: .upload)
+        return id
     }
 
     func enqueueUploads(_ fileURLs: [URL]) {
@@ -261,6 +265,7 @@ final class TransferCenter {
         jobs[index].attempt += 1
         jobs[index].phase = .waiting
         jobs[index].progress = nil
+        jobs[index].cloudSongID = nil
         startWorker(for: jobs[index].direction)
     }
 
@@ -328,16 +333,17 @@ final class TransferCenter {
             }
 
             do {
+                var cloudSongID: UInt64?
                 switch payload {
                 case .upload(let fileURL, let title, let artist, let album):
-                    try await uploadOperation(fileURL, title, artist, album, progress)
+                    cloudSongID = try await uploadOperation(fileURL, title, artist, album, progress)
                 case .download(let item):
                     try await downloadOperation(item, progress)
                 }
                 progressContinuation.finish()
                 await progressConsumer.value
                 try Task.checkCancellation()
-                finish(id: id, attempt: attempt, phase: .succeeded)
+                finish(id: id, attempt: attempt, phase: .succeeded, cloudSongID: cloudSongID)
             } catch is CancellationError {
                 progressContinuation.finish()
                 await progressConsumer.value
@@ -377,9 +383,12 @@ final class TransferCenter {
         )
     }
 
-    private func finish(id: UUID, attempt: Int, phase: TransferPhase) {
+    private func finish(id: UUID, attempt: Int, phase: TransferPhase, cloudSongID: UInt64? = nil) {
         guard let index = jobs.firstIndex(where: { $0.id == id }), jobs[index].attempt == attempt else { return }
         jobs[index].phase = phase
+        if phase == .succeeded {
+            jobs[index].cloudSongID = cloudSongID
+        }
     }
 
     private func initialTotalBytes(for payload: Payload) -> Int64? {

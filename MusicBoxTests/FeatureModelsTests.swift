@@ -267,7 +267,7 @@ final class FeatureModelsTests: XCTestCase {
     @MainActor
     func testUploadWorkspaceReturnsToDropZoneAfterFinishedJobsAreCleared() async {
         let center = TransferCenter(
-            upload: { _, _, _, _, _ in },
+            upload: { _, _, _, _, _ in nil },
             download: { _, _ in }
         )
 
@@ -389,7 +389,7 @@ final class FeatureModelsTests: XCTestCase {
     @MainActor
     func testTransferCenterDrainsProgressBeforeMarkingAJobFinished() async {
         let center = TransferCenter(
-            upload: { _, _, _, _, _ in },
+            upload: { _, _, _, _, _ in nil },
             download: { _, progress in
                 progress(
                     TransferProgress(
@@ -413,6 +413,7 @@ final class FeatureModelsTests: XCTestCase {
         TransferCenter(
             upload: { fileURL, _, _, _, progress in
                 try await harness.upload(fileURL, progress: progress)
+                return nil
             },
             download: { item, progress in
                 try await harness.download(item, progress: progress)
